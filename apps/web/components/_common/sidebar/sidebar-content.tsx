@@ -11,6 +11,7 @@ import ClipboardIcon from "@/public/assets/images/companies/sidebar/clipboard.sv
 import BarChartIcon from "@/public/assets/images/companies/sidebar/bar-chart.svg";
 import ListIcon from "@/public/assets/images/companies/sidebar/list.svg";
 import BookClosedIcon from "@/public/assets/images/companies/sidebar/book-closed.svg";
+import BellIcon from "@/public/assets/images/companies/header/bell.svg";
 
 export default function SidebarContent() {
   const state = useCompaniesStore();
@@ -28,6 +29,7 @@ export default function SidebarContent() {
       count: state.deals.filter((d) => isActiveProject(d.stage)).length,
     },
     { tab: "forecast", label: "Studio overview", icon: BarChartIcon },
+    { tab: "inbox", label: "Action inbox", icon: BellIcon },
     {
       tab: "contacts",
       label: "Contacts",

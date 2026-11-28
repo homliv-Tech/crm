@@ -5,6 +5,8 @@ import { create } from "zustand";
 import { type Company, type SortKey } from "@/data/companies";
 import type { CrmSnapshot } from "@/lib/crm/types";
 import type { Entity } from "@/lib/crm/validation";
+import type { InboxAction } from "@/lib/crm/action-inbox";
+import type { ProjectSection } from "@/lib/crm/project-navigation";
 import { isRole } from "@/lib/access-policy";
 import { DEFAULT_FILTERS } from "@/lib/companies";
 
@@ -49,6 +51,10 @@ type CompaniesState = {
   activityWindow: number;
   selectedIds: string[];
   projectId: string | null;
+  inboxDestination: { recordId: string; section: ProjectSection } | null;
+  openInboxItem: (
+    item: Pick<InboxAction, "id" | "projectId" | "section">,
+  ) => void;
   initialProjectDestination: string | null;
   pendingProjectDestination: string | null;
   requestInitialProject: (id: string) => void;
@@ -147,6 +153,7 @@ export const useCompaniesStore = create<CompaniesState>((set, get) => ({
       selectedIds: [],
       detailId: null,
       projectId: null,
+      inboxDestination: null,
       detailOpen: false,
       profileName: null,
       profileOpen: false,
@@ -227,6 +234,7 @@ export const useCompaniesStore = create<CompaniesState>((set, get) => ({
           ? {
               projectId: current.pendingProjectDestination,
               activeTab: "deals",
+              inboxDestination: null,
               detailOpen: false,
               pendingProjectDestination: null,
             }
@@ -486,6 +494,7 @@ export const useCompaniesStore = create<CompaniesState>((set, get) => ({
   selectedIds: [],
   detailId: null,
   projectId: null,
+  inboxDestination: null,
   initialProjectDestination: null,
   pendingProjectDestination: null,
   detailOpen: false,
@@ -515,11 +524,25 @@ export const useCompaniesStore = create<CompaniesState>((set, get) => ({
   openProject: (projectId) =>
     set({
       projectId,
+      inboxDestination: null,
       detailOpen: false,
       activeTab: "deals",
       pendingProjectDestination: null,
     }),
-  closeProject: () => set({ projectId: null, pendingProjectDestination: null }),
+  closeProject: () =>
+    set({
+      projectId: null,
+      inboxDestination: null,
+      pendingProjectDestination: null,
+    }),
+  openInboxItem: ({ id, projectId, section }) =>
+    set({
+      projectId: projectId ?? null,
+      activeTab: projectId ? "deals" : "tasks",
+      inboxDestination: { recordId: id, section },
+      detailOpen: false,
+      pendingProjectDestination: null,
+    }),
   openDetail: (detailId) =>
     set({
       detailId,
@@ -543,7 +566,12 @@ export const useCompaniesStore = create<CompaniesState>((set, get) => ({
     })),
   markAllNotificationsRead: () => set({ unreadNotificationIds: [] }),
   setActiveTab: (activeTab) =>
-    set({ activeTab, projectId: null, pendingProjectDestination: null }),
+    set({
+      activeTab,
+      projectId: null,
+      inboxDestination: null,
+      pendingProjectDestination: null,
+    }),
   addCompany: async (company) => {
     const saved = await get().mutate("companies", "POST", company);
     if (saved) set({ newCompanyOpen: false });

@@ -85,7 +85,12 @@ export default function ProjectDecisionRegister({
         </label>
       )}
       {rows.map((d) => (
-        <article key={d.id} className="border-border border-b py-4">
+        <article
+          key={d.id}
+          id={`crm-record-${d.id}`}
+          tabIndex={-1}
+          className="border-border border-b py-4"
+        >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h3 className="text-sm font-medium break-words">{d.title}</h3>

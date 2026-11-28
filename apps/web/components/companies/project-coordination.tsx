@@ -12,14 +12,16 @@ export default function ProjectCoordination({
   project,
   overview,
   onViewAll,
+  initialFilter = "pending",
 }: {
   project: Deal;
   overview: boolean;
   onViewAll: () => void;
+  initialFilter?: "pending" | "all";
 }) {
   const state = useCompaniesStore();
   const edit = useCrmEditor();
-  const [filter, setFilter] = useState("pending");
+  const [filter, setFilter] = useState<string>(initialFilter);
   const partners = state.projectPartners.filter(
     (p) => p.projectId === project.id,
   );
@@ -140,7 +142,12 @@ export default function ProjectCoordination({
           {(overview ? filtered.slice(0, 3) : filtered).map((s) => {
             const partner = partners.find((p) => p.id === s.partnerId);
             return (
-              <div key={s.id} className="border-border border-b py-4">
+              <div
+                key={s.id}
+                id={`crm-record-${s.id}`}
+                tabIndex={-1}
+                className="border-border border-b py-4"
+              >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm break-words">{s.title}</p>

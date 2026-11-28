@@ -12,22 +12,14 @@ import ProjectFees from "./project-fees";
 import ProjectDecisionRegister from "./project-decision-register";
 import ClientQuotations from "./detail/client-quotations";
 import { localDateKey } from "@/lib/crm/format";
+import {
+  focusCrmRecord,
+  type ProjectSection,
+} from "@/lib/crm/project-navigation";
 
-type Section =
-  | "coordination"
-  | "schedule"
-  | "fees"
-  | "overview"
-  | "approvals"
-  | "changes"
-  | "tasks"
-  | "correspondence"
-  | "contacts"
-  | "files"
-  | "quotations";
 const navigation: {
   label: string;
-  sections: { id: Section; label: string }[];
+  sections: { id: ProjectSection; label: string }[];
 }[] = [
   { label: "Overview", sections: [{ id: "overview", label: "Overview" }] },
   {
@@ -62,14 +54,28 @@ const navigation: {
   { label: "Files", sections: [{ id: "files", label: "Files & links" }] },
 ];
 
-export default function ProjectWorkspace({ projectId }: { projectId: string }) {
+export default function ProjectWorkspace({
+  projectId,
+  initialSection = "overview",
+  initialRecordId,
+}: {
+  projectId: string;
+  initialSection?: ProjectSection;
+  initialRecordId?: string;
+}) {
   const state = useCompaniesStore();
   const edit = useCrmEditor();
-  const [section, setSection] = useState<Section>("overview");
+  const [section, setSection] = useState(initialSection);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const targetRecord = useRef(initialRecordId);
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 });
-  }, [section]);
+    if (section !== initialSection) targetRecord.current = undefined;
+    if (targetRecord.current) {
+      focusCrmRecord(targetRecord.current);
+    } else {
+      scrollRef.current?.scrollTo({ top: 0 });
+    }
+  }, [initialSection, section]);
   const project = state.deals.find((p) => p.id === projectId);
   if (!project)
     return (
@@ -87,7 +93,7 @@ export default function ProjectWorkspace({ projectId }: { projectId: string }) {
   const files = state.projectFiles.filter((f) => f.projectId === projectId);
   const today = localDateKey(new Date());
   const context = { companyId: project.companyId, projectId };
-  const visible = (name: Section) => section === name;
+  const visible = (name: ProjectSection) => section === name;
   const group = navigation.find((item) =>
     item.sections.some((item) => item.id === section),
   )!;
@@ -219,6 +225,9 @@ export default function ProjectWorkspace({ projectId }: { projectId: string }) {
             <div className="min-w-0 lg:col-span-full">
               <ProjectCoordination
                 project={project}
+                initialFilter={
+                  initialSection === "coordination" ? "all" : undefined
+                }
                 overview={false}
                 onViewAll={() => setSection("coordination")}
               />
@@ -267,6 +276,8 @@ export default function ProjectWorkspace({ projectId }: { projectId: string }) {
                 tasks.map((t) => (
                   <div
                     key={t.id}
+                    id={`crm-record-${t.id}`}
+                    tabIndex={-1}
                     className="border-border flex items-center gap-3 border-b py-3"
                   >
                     <input

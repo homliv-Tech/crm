@@ -70,6 +70,8 @@ export default function ProjectSchedule({
     return (
       <article
         key={d.id}
+        id={`crm-record-${d.id}`}
+        tabIndex={-1}
         className="border-border flex items-start gap-3 border-t py-3"
       >
         <label className="flex min-h-11 shrink-0 items-center">
