@@ -15,6 +15,7 @@ const TABS = [
   { value: "companies", label: "Clients" },
   { value: "deals", label: "Projects" },
   { value: "forecast", label: "Studio overview" },
+  { value: "inbox", label: "Action inbox" },
   { value: "contacts", label: "Contacts" },
   { value: "tasks", label: "Tasks" },
   { value: "activities", label: "Correspondence" },
@@ -40,13 +41,19 @@ export default function CompaniesHeader() {
           >
             <MenuIcon aria-hidden className="size-3.5" />
           </Button>
-          <h1 className="truncate">
-            {TABS.find((t) => t.value === activeTab)?.label ?? "Clients"}
+          <h1
+            className={activeTab === "inbox" ? "text-lg font-semibold" : "truncate"}
+          >
+            {activeTab === "inbox"
+              ? "Reminders and action inbox"
+              : (TABS.find((t) => t.value === activeTab)?.label ?? "Clients")}
           </h1>
-          <span className="caption-style bg-muted inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#363636] py-[3px] pr-[5px] pl-[3px]">
-            <ActiveDot aria-hidden className="size-3" />
-            Active
-          </span>
+          {activeTab !== "inbox" && (
+            <span className="caption-style bg-muted inline-flex shrink-0 items-center gap-0.5 rounded-full border border-[#363636] py-[3px] pr-[5px] pl-[3px]">
+              <ActiveDot aria-hidden className="size-3" />
+              Active
+            </span>
+          )}
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -75,7 +82,11 @@ export default function CompaniesHeader() {
         </div>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className={activeTab === "inbox" ? "hidden sm:block" : undefined}
+      >
         <TabsList className="border-border max-w-full overflow-x-auto border-b px-4">
           {TABS.map((tab) => (
             <TabsTrigger key={tab.value} value={tab.value}>

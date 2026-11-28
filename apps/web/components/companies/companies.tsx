@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useCompaniesStore } from "@/stores/companies-store";
+import { focusCrmRecord } from "@/lib/crm/project-navigation";
 import Button from "@/components/_ui/button";
 import ProjectWorkspace from "./project-workspace";
 import CrmViews from "./crm-views";
@@ -21,6 +22,7 @@ export default function Companies({
 }) {
   const canWrite = useCompaniesStore((s) => s.canWrite);
   const projectId = useCompaniesStore((s) => s.projectId);
+  const inboxDestination = useCompaniesStore((s) => s.inboxDestination);
   const tab = useCompaniesStore((s) => s.activeTab);
   const error = useCompaniesStore((s) => s.error);
   const loading = useCompaniesStore((s) => s.loading);
@@ -32,6 +34,10 @@ export default function Companies({
     if (initialProjectId) requestInitialProject(initialProjectId);
     void refresh();
   }, [refresh, requestInitialProject, initialProjectId]);
+  useEffect(() => {
+    if (!loading && tab === "tasks" && inboxDestination)
+      focusCrmRecord(inboxDestination.recordId);
+  }, [loading, tab, inboxDestination]);
   return (
     <CrmEditorProvider>
       <section id="companies" className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -56,7 +62,12 @@ export default function Companies({
             Loading your workspace…
           </p>
         ) : projectId && tab === "deals" ? (
-          <ProjectWorkspace key={projectId} projectId={projectId} />
+          <ProjectWorkspace
+            key={projectId}
+            projectId={projectId}
+            initialSection={inboxDestination?.section}
+            initialRecordId={inboxDestination?.recordId}
+          />
         ) : tab === "companies" ? (
           <>
             <CompaniesToolbar />

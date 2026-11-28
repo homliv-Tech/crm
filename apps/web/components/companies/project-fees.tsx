@@ -116,7 +116,12 @@ export default function ProjectFees({
         const remaining = feeCents(m.amount) - feeCents(m.receivedAmount);
         const status = milestoneStatus(m, today);
         return (
-          <article key={m.id} className="border-border border-b py-4">
+          <article
+            key={m.id}
+            id={`crm-record-${m.id}`}
+            tabIndex={-1}
+            className="border-border border-b py-4"
+          >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-medium break-words">{m.title}</h3>

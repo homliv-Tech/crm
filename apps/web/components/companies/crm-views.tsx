@@ -7,6 +7,7 @@ import { useCompaniesStore } from "@/stores/companies-store";
 import { useCrmEditor, selectClass } from "./crm-editor";
 import ProjectsView from "./projects-view";
 import { Forecast } from "./forecast";
+import ActionInbox from "./action-inbox";
 
 export default function CrmViews() {
   const state = useCompaniesStore();
@@ -25,6 +26,7 @@ export default function CrmViews() {
       .toLowerCase()
       .includes(search.toLowerCase());
   if (tab === "forecast") return <Forecast />;
+  if (tab === "inbox") return <ActionInbox />;
   if (tab === "deals") return <ProjectsView />;
   const entity =
     tab === "contacts" ? "contacts" : tab === "tasks" ? "tasks" : "activities";
@@ -143,6 +145,8 @@ export default function CrmViews() {
             .map((t) => (
               <article
                 key={t.id}
+                id={`crm-record-${t.id}`}
+                tabIndex={-1}
                 className="border-border mb-3 flex items-center gap-3 rounded-xl border p-4"
               >
                 <input
