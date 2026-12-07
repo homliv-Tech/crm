@@ -111,7 +111,13 @@ export function feeMoney(cents: bigint): string {
   const value = cents < BigInt(0) ? -cents : cents;
   return `${cents < BigInt(0) ? "-" : ""}₹${(value / BigInt(100)).toLocaleString("en-IN")}.${String(value % BigInt(100)).padStart(2, "0")}`;
 }
-export function milestoneStatus(m: FeeMilestone, today: string) {
+export function milestoneStatus(
+  m: Pick<
+    FeeMilestone,
+    "amount" | "receivedAmount" | "invoiceNumber" | "dueDate"
+  >,
+  today: string,
+) {
   if (feeCents(m.receivedAmount) === feeCents(m.amount)) return "Paid";
   if (m.invoiceNumber && m.dueDate < today) return "Overdue";
   if (feeCents(m.receivedAmount) > BigInt(0)) return "Part paid";

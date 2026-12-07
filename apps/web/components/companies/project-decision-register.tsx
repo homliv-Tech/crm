@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import Button from "@/components/_ui/button";
 import { useCompaniesStore } from "@/stores/companies-store";
 import { DECISION_STATUSES } from "@/lib/crm/decisions";
@@ -99,7 +100,11 @@ export default function ProjectDecisionRegister({
               </p>
             </div>
             <Button
-              disabled={!state.canWrite || state.saving}
+              disabled={
+                !state.canWrite ||
+                state.saving ||
+                Boolean(d.portalDecidedByName)
+              }
               onClick={() =>
                 edit({ entity: "projectDecisions", record: { ...d } })
               }
@@ -159,7 +164,18 @@ export default function ProjectDecisionRegister({
           {d.decisionDate && (
             <p className="text-subtle mt-3 text-xs">
               {d.status} on {d.decisionDate}
+              {d.portalDecidedByName &&
+                ` by ${d.portalDecidedByName} in the client portal`}
             </p>
+          )}
+          {d.portalVisible && (
+            <Link
+              href={`/portal?client=${d.companyId}&view=approvals&request=${d.id}`}
+              prefetch={false}
+              className="mt-3 inline-block text-sm underline"
+            >
+              View client portal and comments
+            </Link>
           )}
           {d.decisionNote && (
             <p className="mt-2 text-sm break-words whitespace-pre-wrap">

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { sameOrigin } from "@/lib/access-policy";
 import type { getDb as databaseFactory } from "@/lib/db";
@@ -37,17 +37,30 @@ export function createDecisionHandler({
           ? undefined
           : projectDecisionInput.parse(body);
       const db = getDb();
+      const editable = (recordId: string) =>
+        and(
+          eq(projectDecisions.id, recordId),
+          isNull(projectDecisions.portalDecidedAt),
+        );
       if (request.method === "DELETE") {
         const deleted = await db
           .delete(projectDecisions)
-          .where(eq(projectDecisions.id, id!))
+          .where(editable(id!))
           .returning({ id: projectDecisions.id });
+        const [locked] = deleted.length
+          ? []
+          : await db
+              .select({ id: projectDecisions.id })
+              .from(projectDecisions)
+              .where(eq(projectDecisions.id, id!));
         return deleted.length
           ? Response.json({ ok: true })
-          : Response.json(
-              { error: "Decision no longer exists." },
-              { status: 404 },
-            );
+          : locked
+            ? lockedDecision()
+            : Response.json(
+                { error: "Decision no longer exists." },
+                { status: 404 },
+              );
       }
       const data = parsed!;
       if (id) {
@@ -60,6 +73,7 @@ export function createDecisionHandler({
             { error: "Decision no longer exists." },
             { status: 404 },
           );
+        if (existing.portalDecidedAt) return lockedDecision();
         if (
           existing.companyId !== data.companyId ||
           existing.projectId !== data.projectId
@@ -87,17 +101,13 @@ export function createDecisionHandler({
         ? await db
             .update(projectDecisions)
             .set({ ...data, updatedAt: new Date() })
-            .where(eq(projectDecisions.id, id))
+            .where(editable(id))
             .returning({ id: projectDecisions.id })
         : await db
             .insert(projectDecisions)
             .values(data)
             .returning({ id: projectDecisions.id });
-      if (!saved.length)
-        return Response.json(
-          { error: "Decision no longer exists." },
-          { status: 404 },
-        );
+      if (!saved.length) return lockedDecision();
       return Response.json(
         { ok: true, id: saved[0].id },
         { status: id ? 200 : 201 },
@@ -129,4 +139,14 @@ export function createDecisionHandler({
       );
     }
   };
+}
+
+function lockedDecision() {
+  return Response.json(
+    {
+      error:
+        "This decision changed or was recorded in the portal. Refresh to see the latest decision.",
+    },
+    { status: 409 },
+  );
 }

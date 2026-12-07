@@ -1,6 +1,6 @@
 import { projectHref, projectIdFromQuery } from "@/lib/crm/project-navigation";
 import { redirect } from "next/navigation";
-import { getAccess } from "@/lib/auth";
+import { getAccess, getAccountAccess } from "@/lib/auth";
 import Sidebar from "@/components/_common/sidebar/sidebar";
 import Companies from "@/components/companies/companies";
 import { WorkspaceAccess } from "@/components/auth/workspace-access";
@@ -10,6 +10,8 @@ export default async function Home({
   searchParams: Promise<{ project?: string | string[] }>;
 }) {
   const initialProjectId = projectIdFromQuery((await searchParams).project);
+  const account = await getAccountAccess();
+  if (account.status === 200 && account.role === "client") redirect("/portal");
   const access = await getAccess();
   if (access.status === 401 || access.status === 503)
     redirect(

@@ -144,10 +144,18 @@ export default function DecisionFields({
         <input type="hidden" name="approvedRevision" value="" />
       )}
       {notes("decisionNote", "Decision notes and evidence")}
-      <p className="text-subtle text-xs">
-        Record the client’s decision and reference their email, meeting minutes,
-        or signed document. Saving here records the decision; it does not
-        request client approval.
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          name="portalVisible"
+          defaultChecked={record.portalVisible === true}
+        />
+        Share in client portal
+      </label>
+      <p className="text-soft text-xs">
+        Sharing displays the scope, revision, deadline, outcome, and any fee or
+        schedule impact. Clients can comment and decide on pending requests.
+        Decision notes stay in the studio.
       </p>
     </>
   );

@@ -248,6 +248,18 @@ export const projectFiles = pgTable(
 export const decisionKind = pgEnum("decision_kind", DECISION_KINDS);
 export const decisionStatus = pgEnum("decision_status", DECISION_STATUSES);
 
+export const portalAccounts = pgTable(
+  "portal_accounts",
+  {
+    userId: text("user_id").primaryKey(),
+    companyId: uuid("company_id")
+      .notNull()
+      .references(() => companies.id, { onDelete: "cascade" }),
+    email: text("email").notNull(),
+  },
+  (t) => [index("portal_accounts_company_idx").on(t.companyId)],
+);
+
 export const projectDecisions = pgTable(
   "project_decisions",
   {
@@ -269,6 +281,10 @@ export const projectDecisions = pgTable(
     approvedRevision: text("approved_revision").notNull().default(""),
     decisionDate: date("decision_date"),
     decisionNote: text("decision_note").notNull().default(""),
+    portalVisible: boolean("portal_visible").notNull().default(false),
+    portalDecidedAt: timestamp("portal_decided_at", { withTimezone: true }),
+    portalDecidedBy: text("portal_decided_by"),
+    portalDecidedByName: text("portal_decided_by_name"),
     additionalFee: numeric("additional_fee", { precision: 14, scale: 2 })
       .notNull()
       .default("0"),
@@ -296,6 +312,15 @@ export const projectDecisions = pgTable(
       "decision_date_matches_status",
       sql`(${t.status} = 'Pending' and ${t.decisionDate} is null) or (${t.status} <> 'Pending' and ${t.decisionDate} is not null)`,
     ),
+    check(
+      "decision_portal_attribution",
+      sql`(
+        ${t.portalDecidedAt} is null and ${t.portalDecidedBy} is null and ${t.portalDecidedByName} is null
+      ) or (
+        ${t.portalDecidedAt} is not null and ${t.portalDecidedBy} is not null and ${t.portalDecidedByName} is not null
+        and ${t.portalVisible} and ${t.status} in ('Approved', 'Rejected')
+      )`,
+    ),
     check("decision_fee_nonnegative", sql`${t.additionalFee} >= 0`),
     check(
       "decision_schedule_range",
@@ -304,6 +329,30 @@ export const projectDecisions = pgTable(
     check(
       "decision_change_impacts_only",
       sql`${t.kind} = 'Design change' or (${t.additionalFee} = 0 and ${t.scheduleImpactDays} = 0)`,
+    ),
+  ],
+);
+
+export const portalComments = pgTable(
+  "portal_comments",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    decisionId: uuid("decision_id")
+      .notNull()
+      .references(() => projectDecisions.id, { onDelete: "cascade" }),
+    authorId: text("author_id").notNull(),
+    authorName: text("author_name").notNull(),
+    byClient: boolean("by_client").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    index("portal_comments_decision_date_idx").on(t.decisionId, t.createdAt),
+    check(
+      "portal_comment_length",
+      sql`length(trim(${t.body})) between 1 and 4000`,
     ),
   ],
 );

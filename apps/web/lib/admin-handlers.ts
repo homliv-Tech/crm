@@ -1,6 +1,6 @@
 import type { WorkOS } from "@workos-inc/node";
 import { z } from "zod";
-import { ROLES, sameOrigin } from "./access-policy";
+import { INVITATION_ROLES, ROLES, sameOrigin } from "./access-policy";
 
 type Admin = { userId: string; organizationId: string };
 type Dependencies = {
@@ -35,7 +35,7 @@ const inviteSchema = z.object({
     .email()
     .max(254)
     .transform((email) => email.toLowerCase()),
-  role: z.enum(ROLES),
+  role: z.enum(INVITATION_ROLES),
 });
 export type AdminData = {
   currentUserId: string;
@@ -134,6 +134,15 @@ export function createAdminHandlers({ authorize, users }: Dependencies) {
             {
               error: "Ask another administrator to change your role or access.",
             },
+            { status: 409 },
+          );
+        if (
+          change.action === "role" &&
+          (membership.role.slug === "client" ||
+            membership.roles?.some((role) => role.slug === "client"))
+        )
+          return Response.json(
+            { error: "Client accounts are managed through portal access." },
             { status: 409 },
           );
         if (change.action === "role")

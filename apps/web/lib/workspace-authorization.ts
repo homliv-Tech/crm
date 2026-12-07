@@ -1,5 +1,5 @@
 import type { WorkOS } from "@workos-inc/node";
-import { membershipRole } from "./access-policy";
+import { accountRole } from "./access-policy";
 
 type Users = Pick<
   WorkOS["userManagement"],
@@ -7,7 +7,7 @@ type Users = Pick<
 >;
 // A signature-valid access token can outlive remote session revocation. Verify
 // both the current WorkOS session and membership before granting any CRM access.
-export async function resolveWorkspaceAccess(
+export async function resolveAccountAccess(
   users: Users,
   context: { userId: string; sessionId: string; organizationId: string },
 ) {
@@ -30,7 +30,7 @@ export async function resolveWorkspaceAccess(
       error: "Your session has ended. Sign in again.",
     };
   const membership = memberships.data.find((m) => m.status === "active");
-  const role = membership && membershipRole(membership, organizationId, userId);
+  const role = membership && accountRole(membership, organizationId, userId);
   if (!role)
     return {
       status: 403 as const,
@@ -43,4 +43,18 @@ export async function resolveWorkspaceAccess(
     membershipId: membership.id,
     organizationId,
   };
+}
+
+export async function resolveWorkspaceAccess(
+  users: Users,
+  context: Parameters<typeof resolveAccountAccess>[1],
+) {
+  const access = await resolveAccountAccess(users, context);
+  if (access.status !== 200) return access;
+  if (access.role === "client")
+    return {
+      status: 403 as const,
+      error: "This account has client portal access only.",
+    };
+  return { ...access, role: access.role };
 }

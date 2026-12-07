@@ -25,8 +25,14 @@ export default async function AdminPage() {
         </Link>
         <h1 className="mt-6 text-2xl">Users and access</h1>
         <p className="text-subtle mt-2 mb-8 text-sm">
-          Invite your team, assign roles, and manage workspace access.
+          Invite studio teammates and clients, assign roles, and manage access.
         </p>
+        <Link
+          href="/admin/portal"
+          className="mb-6 inline-block text-sm underline"
+        >
+          Manage client portal access
+        </Link>
         <UserManagement />
       </main>
     </WorkspaceAccess>

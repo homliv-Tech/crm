@@ -1,7 +1,7 @@
 "use client";
 import { toast } from "@crm/notifications/toast";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { ROLES } from "@/lib/access-policy";
+import { INVITATION_ROLES, ROLES } from "@/lib/access-policy";
 import type { AdminData } from "@/lib/admin-handlers";
 import Button from "@/components/_ui/button";
 import { Input } from "@/components/_ui/input";
@@ -108,7 +108,7 @@ export default function UserManagement() {
         className="border-border rounded-xl border p-4"
       >
         <h2 id="invite-title" className="mb-4 text-base">
-          Invite a teammate
+          Invite a teammate or client
         </h2>
         <form onSubmit={invite} className="flex flex-wrap items-end gap-3">
           <label className="min-w-48 flex-1 text-sm">
@@ -131,7 +131,7 @@ export default function UserManagement() {
               className={`${selectClass} mt-2`}
               disabled={busy}
             >
-              {ROLES.map((role) => (
+              {INVITATION_ROLES.map((role) => (
                 <option key={role}>{role}</option>
               ))}
             </select>
@@ -202,7 +202,11 @@ export default function UserManagement() {
                         <select
                           aria-label={`Role for ${user.email}`}
                           value={user.role}
-                          disabled={busy || user.userId === data.currentUserId}
+                          disabled={
+                            busy ||
+                            user.userId === data.currentUserId ||
+                            user.role === "client"
+                          }
                           className={selectClass}
                           onChange={(e) =>
                             void save("PATCH", {
