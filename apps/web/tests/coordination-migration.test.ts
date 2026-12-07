@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { mock, test } from "node:test";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PGlite } from "@electric-sql/pglite";
 import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
@@ -28,6 +31,9 @@ async function coordinationSchema(postgres: PGlite) {
 }
 
 test("Neon HTTP retries complete migration 0009 after every partial-commit boundary", async () => {
+  const migrationsFolder = await mkdtemp(
+    join(tmpdir(), "coordination-migration-"),
+  );
   const postgres = new PGlite();
   const migrations = readMigrationFiles({ migrationsFolder: "./drizzle" });
   const target = migrations[9];
@@ -51,6 +57,13 @@ test("Neon HTTP retries complete migration 0009 after every partial-commit bound
     },
   );
   try {
+    // Restrict the journal to the migration under test. Newer journal entries
+    // would cause the migrator to skip replaying 0009 after an interruption.
+    await cp("./drizzle", migrationsFolder, { recursive: true });
+    const journalPath = join(migrationsFolder, "meta", "_journal.json");
+    const journal = JSON.parse(await readFile(journalPath, "utf8"));
+    journal.entries = journal.entries.slice(0, 10);
+    await writeFile(journalPath, JSON.stringify(journal));
     // Apply the preceding migrations and record them as already installed.
     await postgres.exec(
       `create schema drizzle; create table drizzle.__drizzle_migrations (id serial primary key, hash text not null, created_at bigint)`,
@@ -63,7 +76,7 @@ test("Neon HTTP retries complete migration 0009 after every partial-commit bound
       );
     }
     const db = drizzle(http);
-    await migrate(db, { migrationsFolder: "./drizzle" });
+    await migrate(db, { migrationsFolder });
     const expected = await coordinationSchema(postgres);
     assert.equal(expected.columns.length, 22);
     assert.equal(expected.constraints.length, 7);
@@ -79,7 +92,7 @@ test("Neon HTTP retries complete migration 0009 after every partial-commit bound
       );
       remaining = completed;
       await assert.rejects(
-        migrate(db, { migrationsFolder: "./drizzle" }),
+        migrate(db, { migrationsFolder }),
         (error: unknown) =>
           error === failure ||
           (error instanceof Error && error.cause === failure),
@@ -102,7 +115,7 @@ test("Neon HTTP retries complete migration 0009 after every partial-commit bound
         1,
         "Earlier statements remain committed",
       );
-      await migrate(db, { migrationsFolder: "./drizzle" });
+      await migrate(db, { migrationsFolder });
       assert.deepEqual(
         await coordinationSchema(postgres),
         expected,
@@ -127,5 +140,6 @@ test("Neon HTTP retries complete migration 0009 after every partial-commit bound
   } finally {
     transport.mock.restore();
     await postgres.close();
+    await rm(migrationsFolder, { recursive: true, force: true });
   }
 });

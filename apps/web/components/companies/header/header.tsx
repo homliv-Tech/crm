@@ -42,7 +42,9 @@ export default function CompaniesHeader() {
             <MenuIcon aria-hidden className="size-3.5" />
           </Button>
           <h1
-            className={activeTab === "inbox" ? "text-lg font-semibold" : "truncate"}
+            className={
+              activeTab === "inbox" ? "text-lg font-semibold" : "truncate"
+            }
           >
             {activeTab === "inbox"
               ? "Reminders and action inbox"
@@ -72,6 +74,7 @@ export default function CompaniesHeader() {
           >
             {user.name} · {user.role}
           </span>
+          <Button href="/portal">Client portal</Button>
           <Button href="/account/security">Security</Button>
           {user.role === "admin" && (
             <Button href="/admin">Users and access</Button>

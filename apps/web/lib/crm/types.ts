@@ -62,6 +62,8 @@ export type ProjectDecision = {
   approvedRevision: string;
   decisionDate: string | null;
   decisionNote: string;
+  portalVisible?: boolean;
+  portalDecidedByName?: string | null;
   additionalFee: string;
   scheduleImpactDays: number;
 };

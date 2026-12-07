@@ -3,10 +3,10 @@ import { cache } from "react";
 import { connection } from "next/server";
 import { getWorkOS, withAuth } from "@workos-inc/authkit-nextjs";
 import { authConfigured } from "./auth-config";
-import { resolveWorkspaceAccess } from "./workspace-authorization";
+import { resolveAccountAccess } from "./workspace-authorization";
 import { can, type Permission } from "./access-policy";
 
-export const getAccess = cache(async () => {
+export const getAccountAccess = cache(async () => {
   await connection();
   if (!authConfigured())
     return {
@@ -17,7 +17,7 @@ export const getAccess = cache(async () => {
     const { user, sessionId } = await withAuth();
     if (!user)
       return { status: 401 as const, error: "Sign in to your workspace." };
-    const access = await resolveWorkspaceAccess(getWorkOS().userManagement, {
+    const access = await resolveAccountAccess(getWorkOS().userManagement, {
       userId: user.id,
       sessionId,
       organizationId: process.env.WORKOS_ORGANIZATION_ID!,
@@ -30,6 +30,16 @@ export const getAccess = cache(async () => {
       error: "Could not verify workspace access. Try again shortly.",
     };
   }
+});
+export const getAccess = cache(async () => {
+  const access = await getAccountAccess();
+  if (access.status !== 200) return access;
+  if (access.role === "client")
+    return {
+      status: 403 as const,
+      error: "This account has client portal access only.",
+    };
+  return { ...access, role: access.role };
 });
 export async function requirePermission(permission: Permission) {
   const access = await getAccess();

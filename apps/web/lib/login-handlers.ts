@@ -1,6 +1,6 @@
 import type { AuthenticationResponse, WorkOS } from "@workos-inc/node";
 import { z } from "zod";
-import { membershipRole, sameOrigin } from "./access-policy";
+import { accountRole, sameOrigin } from "./access-policy";
 
 const input = z.object({
   action: z.enum(["send", "verify"]),
@@ -99,7 +99,7 @@ export function createLoginHandler(deps: Dependencies) {
             userId: user.id,
           });
           activeMember = memberships.data.some((m) =>
-            membershipRole(m, organizationId, user.id),
+            accountRole(m, organizationId, user.id),
           );
         }
       }
@@ -144,7 +144,7 @@ export function createLoginHandler(deps: Dependencies) {
       });
       if (
         !memberships.data.some((m) =>
-          membershipRole(m, organizationId, session.user.id),
+          accountRole(m, organizationId, session.user.id),
         )
       )
         return json(

@@ -116,6 +116,8 @@ function RecordForm({
     if (entity === "companies") data.tags = formData.getAll("tags");
     if (entity === "tasks" || entity === "projectDeliverables")
       data.completed = values.completed === "on";
+    if (entity === "projectDecisions")
+      data.portalVisible = values.portalVisible === "on";
     if (entity === "activities")
       data.occurredAt = record.occurredAt ?? new Date().toISOString();
     const payload =

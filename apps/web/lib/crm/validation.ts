@@ -118,6 +118,7 @@ export const projectDecisionInput = z
     approvedRevision: z.string().trim().max(200).default(""),
     decisionDate: optionalDate.default(null),
     decisionNote: z.string().trim().max(10000).default(""),
+    portalVisible: z.boolean().optional(),
     additionalFee: z.coerce
       .number()
       .min(0)

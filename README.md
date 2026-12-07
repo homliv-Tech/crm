@@ -33,6 +33,16 @@ A client and project workspace for architecture firms, built with Next.js 16, Ne
 - Custom email-code sign-in powered by WorkOS, with individual accounts, organization membership, and server-enforced roles.
 - Admin console: invite teammates, change roles, suspend/restore access, and revoke pending invitations.
 
+## Client portal
+
+Apply migration `0010_client_portal` with `bun run db:migrate`. Add a WorkOS organization role with the exact slug `client` and keep the existing default role. Give portal accounts only the `client` role.
+
+1. In **Users and access**, invite the client with the **client** role. They accept the invitation and sign in with their email code.
+2. Open **Manage client portal access** and link the verified email to the matching CRM client record. Each account can be linked to one record, and each record can have several accounts. Revoke a link from the same page.
+3. In a project's approval or design change editor, select **Share in client portal**. Previously recorded requests start private. Clients see the request scope, revision, deadline, outcome, and design change impacts. Studio decision notes stay internal.
+
+Clients sign in at `/portal` and can view progress, target handover dates, and issued invoice references with amounts and payment status. The studio can open the same view from **Client portal** in the CRM or **View client portal and comments** on a shared request. Studio admins and members can reply to comments. The portal records decisions with the verified account and server date. To request a different revision after a portal decision, create a new approval request.
+
 ## Project schedules and deliverables upgrade
 
 Run `bun run db:migrate` before starting the updated CRM. Migration `0008_soft_titania` adds phase schedules and project deliverables with indexed project/client references, one schedule per project/phase, date-order checks, and starter-item uniqueness. Existing projects display all six delivery phases with unset dates until recorded. On hold and Cancelled remain project statuses rather than scheduled delivery phases.

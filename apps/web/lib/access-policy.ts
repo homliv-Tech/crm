@@ -1,5 +1,6 @@
 export const ROLES = ["admin", "member", "viewer"] as const;
 export type Role = (typeof ROLES)[number];
+export const INVITATION_ROLES = [...ROLES, "client"] as const;
 export type Permission = "crm:read" | "crm:write" | "users:manage";
 export function isRole(value: string): value is Role {
   return ROLES.includes(value as Role);
@@ -23,6 +24,15 @@ export function membershipRole(
   organizationId: string,
   userId: string,
 ): Role | null {
+  const role = accountRole(membership, organizationId, userId);
+  return role === "client" ? null : role;
+}
+
+export function accountRole(
+  membership: Parameters<typeof membershipRole>[0],
+  organizationId: string,
+  userId: string,
+): Role | "client" | null {
   if (
     membership.organizationId !== organizationId ||
     membership.userId !== userId ||
@@ -30,6 +40,12 @@ export function membershipRole(
   )
     return null;
   const roles = membership.roles?.length ? membership.roles : [membership.role];
+  if (roles.some((role) => role.slug === "client"))
+    return roles.every((role) => role.slug === "client") &&
+      membership.role.slug === "client"
+      ? "client"
+      : null;
+  if (membership.role.slug === "client") return null;
   if (roles.some((role) => !isRole(role.slug))) return null;
   return (
     ROLES.find((role) => roles.some((assigned) => assigned.slug === role)) ??

@@ -23,6 +23,7 @@ export const config = {
     "/callback",
     "/access-denied",
     "/admin/:path*",
+    "/portal/:path*",
     "/api/:path*",
   ],
 };
